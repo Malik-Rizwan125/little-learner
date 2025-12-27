@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { insertInquirySchema } from "@shared/schema";
+import { storeInquiryInFirebase } from "./firebase";
 
 export async function registerRoutes(
   httpServer: Server,
@@ -13,6 +14,12 @@ export async function registerRoutes(
     try {
       const input = api.inquiries.create.input.parse(req.body);
       const inquiry = await storage.createInquiry(input);
+
+      // Store in Firebase asynchronously
+      storeInquiryInFirebase(input).catch(err =>
+        console.error("Async Firebase storage failed:", err)
+      );
+
       res.status(201).json(inquiry);
     } catch (err) {
       if (err instanceof z.ZodError) {
