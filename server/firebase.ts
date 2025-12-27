@@ -1,6 +1,12 @@
 import { initializeApp } from "firebase/app";
 import { getFirestore, collection, addDoc, serverTimestamp } from "firebase/firestore";
 
+/**
+ * Main Firebase Integration Logic
+ * 1. Initialize Firebase with environment secrets
+ * 2. Export a unified function to handle form submission and data storage
+ */
+
 const firebaseConfig = {
   apiKey: process.env.FIREBASE_API_KEY,
   authDomain: process.env.FIREBASE_AUTH_DOMAIN,
@@ -10,20 +16,29 @@ const firebaseConfig = {
   appId: process.env.FIREBASE_APP_ID,
 };
 
-// Initialize Firebase
+// Initialize Firebase once
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
+/**
+ * Handles the complete process of storing an inquiry in Firebase.
+ * This encapsulates connection, collection targeting, and document creation.
+ */
 export const storeInquiryInFirebase = async (inquiry: { name: string; email: string; message: string }) => {
   try {
-    await addDoc(collection(db, "inquiries"), {
+    // 1. Get reference to 'inquiries' collection
+    const inquiriesCollection = collection(db, "inquiries");
+
+    // 2. Submit response and store data with server-side timestamp
+    const docRef = await addDoc(inquiriesCollection, {
       ...inquiry,
       timestamp: serverTimestamp(),
     });
-    console.log("Inquiry successfully stored in Firebase");
+
+    console.log(`[Firebase] Inquiry stored successfully with ID: ${docRef.id}`);
+    return docRef.id;
   } catch (error) {
-    console.error("Error storing inquiry in Firebase:", error);
-    // We don't throw here to avoid failing the main request if Firebase is down
-    // but the local DB save succeeded.
+    console.error("[Firebase] Submission failed:", error);
+    throw error;
   }
 };
